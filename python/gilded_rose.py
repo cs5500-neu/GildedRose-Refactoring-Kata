@@ -63,6 +63,26 @@ class BackstagePassUpdater(ItemUpdater):
         item.sell_in -= 1
 
 
+class ItemUpdaterFactory:
+    _UPDATERS_BY_NAME = {
+        "Aged Brie": AgedBrieUpdater(),
+        "Backstage passes to a TAFKAL80ETC concert": BackstagePassUpdater(),
+        "Sulfuras, Hand of Ragnaros": SulfurasUpdater(),
+    }
+    _CONJURED_PREFIX = "Conjured"
+    _DEFAULT_UPDATER = StandardUpdater()
+    _CONJURED_UPDATER = StandardUpdater(degrade_rate=2)
+
+    @classmethod
+    def for_item(cls, item: Item) -> ItemUpdater:
+        updater = cls._UPDATERS_BY_NAME.get(item.name)
+        if updater is not None:
+            return updater
+        if item.name.startswith(cls._CONJURED_PREFIX):
+            return cls._CONJURED_UPDATER
+        return cls._DEFAULT_UPDATER
+
+
 class GildedRose(object):
 
     def __init__(self, items):
@@ -70,17 +90,4 @@ class GildedRose(object):
 
     def update_quality(self):
         for item in self.items:
-            self._updater_for(item).update(item)
-
-    @staticmethod
-    def _updater_for(item: Item) -> ItemUpdater:
-        if item.name == "Sulfuras, Hand of Ragnaros":
-            return SulfurasUpdater()
-        if item.name == "Aged Brie":
-            return AgedBrieUpdater()
-        if item.name == "Backstage passes to a TAFKAL80ETC concert":
-            return BackstagePassUpdater()
-        if item.name.startswith("Conjured"):
-            return StandardUpdater(degrade_rate=2)
-        return StandardUpdater()
-
+            ItemUpdaterFactory.for_item(item).update(item)
